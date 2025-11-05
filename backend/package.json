@@ -1,0 +1,9 @@
+{
+  "name": "selectum-backend",
+  "version": "1.0.0",
+  "description": "Backend Lambda functions for Selectum - Smart Interview Question Management",
+  "main": "index.js",
+  "dependencies": {
+    "aws-sdk": "^2.1000.0"
+  }
+}

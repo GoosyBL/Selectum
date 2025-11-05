@@ -1,0 +1,325 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Selectum - Smart Interview Question Management System
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: nodejs18.x
+    Environment:
+      Variables:
+        QUESTIONS_TABLE: !Ref QuestionsTable
+        COMPETENCIES_TABLE: !Ref CompetenciesTable
+        JOB_PROFILES_TABLE: !Ref JobProfilesTable
+    Architectures:
+      - x86_64
+
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+      AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+      AllowOrigin: "'*'"
+
+Resources:
+  # DynamoDB Tables
+  QuestionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: selectum-questions
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: seniorityLevel
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: SeniorityIndex
+          KeySchema:
+            - AttributeName: seniorityLevel
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  CompetenciesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: selectum-competencies
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  JobProfilesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: selectum-job-profiles
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+
+  # API Gateway
+  RecruitmentApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      Cors:
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'*'"
+
+  # Lambda Functions - Questions
+  ListQuestionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/questions.listQuestions
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref QuestionsTable
+      Events:
+        ListQuestions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /questions
+            Method: get
+
+  CreateQuestionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/questions.createQuestion
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref QuestionsTable
+      Events:
+        CreateQuestion:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /questions
+            Method: post
+
+  GetQuestionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/questions.getQuestion
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref QuestionsTable
+      Events:
+        GetQuestion:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /questions/{id}
+            Method: get
+
+  UpdateQuestionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/questions.updateQuestion
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref QuestionsTable
+      Events:
+        UpdateQuestion:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /questions/{id}
+            Method: put
+
+  DeleteQuestionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/questions.deleteQuestion
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref QuestionsTable
+      Events:
+        DeleteQuestion:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /questions/{id}
+            Method: delete
+
+  # Lambda Functions - Competencies
+  ListCompetenciesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/competencies.listCompetencies
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref CompetenciesTable
+      Events:
+        ListCompetencies:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /competencies
+            Method: get
+
+  CreateCompetencyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/competencies.createCompetency
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CompetenciesTable
+      Events:
+        CreateCompetency:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /competencies
+            Method: post
+
+  DeleteCompetencyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/competencies.deleteCompetency
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CompetenciesTable
+      Events:
+        DeleteCompetency:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /competencies/{id}
+            Method: delete
+
+  # Lambda Functions - Job Profiles
+  ListJobProfilesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/jobProfiles.listJobProfiles
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref JobProfilesTable
+      Events:
+        ListJobProfiles:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /job-profiles
+            Method: get
+
+  CreateJobProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/jobProfiles.createJobProfile
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JobProfilesTable
+      Events:
+        CreateJobProfile:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /job-profiles
+            Method: post
+
+  GetJobProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/jobProfiles.getJobProfile
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref JobProfilesTable
+      Events:
+        GetJobProfile:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /job-profiles/{id}
+            Method: get
+
+  UpdateJobProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/jobProfiles.updateJobProfile
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JobProfilesTable
+      Events:
+        UpdateJobProfile:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /job-profiles/{id}
+            Method: put
+
+  DeleteJobProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/jobProfiles.deleteJobProfile
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JobProfilesTable
+      Events:
+        DeleteJobProfile:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /job-profiles/{id}
+            Method: delete
+
+  # Lambda Functions - Suggestions
+  GetSuggestionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions/suggestions.getSuggestions
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref QuestionsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref JobProfilesTable
+      Events:
+        GetSuggestions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref RecruitmentApi
+            Path: /suggestions/{jobProfileId}
+            Method: get
+
+Outputs:
+  ApiEndpoint:
+    Description: "API Gateway endpoint URL for Prod stage"
+    Value: !Sub "https://${RecruitmentApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
+  
+  QuestionsTableName:
+    Description: "DynamoDB Questions Table Name"
+    Value: !Ref QuestionsTable
+  
+  CompetenciesTableName:
+    Description: "DynamoDB Competencies Table Name"
+    Value: !Ref CompetenciesTable
+  
+  JobProfilesTableName:
+    Description: "DynamoDB Job Profiles Table Name"
+    Value: !Ref JobProfilesTable
