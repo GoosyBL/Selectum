@@ -1,112 +1,71 @@
-// API Service - handles all backend communication
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+// const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000';
+const API_URL = 'https://9ik5kkjevj.execute-api.eu-west-2.amazonaws.com/Prod';
+console.log('API_URL:', API_URL); // Add this line to debug
 
-class ApiService {
-  async request(endpoint, options = {}) {
-    const url = `${API_BASE_URL}${endpoint}`;
-    const config = {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-    };
-
-    try {
-      const response = await fetch(url, config);
-      
-      if (response.status === 204) {
-        return null;
-      }
-      
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || 'An error occurred');
-      }
-      
-      return data;
-    } catch (error) {
-      console.error('API request failed:', error);
-      throw error;
-    }
-  }
-
-  // Questions API
-  async getQuestions(filters = {}) {
-    const params = new URLSearchParams();
-    if (filters.seniorityLevel) params.append('seniorityLevel', filters.seniorityLevel);
-    if (filters.competencies) params.append('competencies', filters.competencies.join(','));
-    
-    const query = params.toString() ? `?${params.toString()}` : '';
-    return this.request(`/questions${query}`);
-  }
-
-  async createQuestion(questionData) {
-    return this.request('/questions', {
+// Create axios-like wrapper using fetch
+const api = {
+  get: async (url) => {
+    const response = await fetch(`${API_URL}${url}`);
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return { data: await response.json() };
+  },
+  post: async (url, data) => {
+    const response = await fetch(`${API_URL}${url}`, {
       method: 'POST',
-      body: JSON.stringify(questionData),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
     });
-  }
-
-  async updateQuestion(questionId, questionData) {
-    return this.request(`/questions/${questionId}`, {
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return { data: await response.json() };
+  },
+  put: async (url, data) => {
+    const response = await fetch(`${API_URL}${url}`, {
       method: 'PUT',
-      body: JSON.stringify(questionData),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
     });
-  }
-
-  async deleteQuestion(questionId) {
-    return this.request(`/questions/${questionId}`, {
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return { data: await response.json() };
+  },
+  delete: async (url) => {
+    const response = await fetch(`${API_URL}${url}`, {
       method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' }
     });
+    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+    return { data: await response.json() };
   }
+};
 
-  // Competencies API
-  async getCompetencies() {
-    return this.request('/competencies');
-  }
+// Questions API
+export const questionsApi = {
+  getAll: () => api.get('/questions'),
+  getById: (id) => api.get(`/questions/${id}`),
+  create: (data) => api.post('/questions', data),
+  update: (id, data) => api.put(`/questions/${id}`, data),
+  delete: (id) => api.delete(`/questions/${id}`)
+};
 
-  async createCompetency(competencyData) {
-    return this.request('/competencies', {
-      method: 'POST',
-      body: JSON.stringify(competencyData),
-    });
-  }
+// Competencies API
+export const competenciesApi = {
+  getAll: () => api.get('/competencies'),
+  create: (data) => api.post('/competencies', data),
+  delete: (id) => api.delete(`/competencies/${id}`)
+};
 
-  // Job Profiles API
-  async getJobProfiles() {
-    return this.request('/profiles');
-  }
+// Job Profiles API
+export const jobProfilesApi = {
+  getAll: () => api.get('/job-profiles'),
+  getById: (id) => api.get(`/job-profiles/${id}`),
+  create: (data) => api.post('/job-profiles', data),
+  update: (id, data) => api.put(`/job-profiles/${id}`, data),
+  delete: (id) => api.delete(`/job-profiles/${id}`)
+};
 
-  async getJobProfile(profileId) {
-    return this.request(`/profiles/${profileId}`);
-  }
+// Suggestions API
+export const suggestionsApi = {
+  getForJobProfile: (jobProfileId) => api.get(`/suggestions/${jobProfileId}`)
+};
 
-  async createJobProfile(profileData) {
-    return this.request('/profiles', {
-      method: 'POST',
-      body: JSON.stringify(profileData),
-    });
-  }
-
-  async updateJobProfile(profileId, profileData) {
-    return this.request(`/profiles/${profileId}`, {
-      method: 'PUT',
-      body: JSON.stringify(profileData),
-    });
-  }
-
-  async deleteJobProfile(profileId) {
-    return this.request(`/profiles/${profileId}`, {
-      method: 'DELETE',
-    });
-  }
-
-  // Matching API
-  async getSuggestedQuestions(profileId) {
-    return this.request(`/profiles/${profileId}/suggested-questions`);
-  }
-}
-
-export default new ApiService();
+const apiClient = api;
+export default apiClient;

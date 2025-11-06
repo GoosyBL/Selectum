@@ -1,42 +1,108 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import React, { useState } from 'react';
 import './App.css';
-import QuestionsPage from './pages/QuestionsPage';
-import CompetenciesPage from './pages/CompetenciesPage';
-import JobProfilesPage from './pages/JobProfilesPage';
-import ProfileDetailPage from './pages/ProfileDetailPage';
+import HomePage from './pages/HomePage';
+import QuestionsView from './components/QuestionsView';
+import CompetenciesView from './components/CompetenciesView';
+import JobProfilesView from './components/JobProfilesView';
+import SuggestionsView from './components/SuggestionsView';
+import CVAnalysisPage from './pages/CVAnalysisPage';
+import ShortlistsPage from './pages/ShortlistsPage';
+import SettingsPage from './pages/SettingsPage';
 
 function App() {
-  return (
-    <Router>
-      <div className="App">
-        <nav className="navbar">
-          <div className="nav-container">
-            <h1 className="nav-brand">Selectum</h1>
-            <ul className="nav-menu">
-              <li className="nav-item">
-                <Link to="/" className="nav-link">Job Profiles</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/questions" className="nav-link">Questions</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/competencies" className="nav-link">Competencies</Link>
-              </li>
-            </ul>
+  const [currentPage, setCurrentPage] = useState('home');
+
+  const navigateTo = (page) => {
+    setCurrentPage(page);
+  };
+
+  const navigateHome = () => {
+    setCurrentPage('home');
+  };
+
+  const renderPage = () => {
+    switch (currentPage) {
+      case 'home':
+        return <HomePage onNavigate={navigateTo} />;
+      
+      case 'questions':
+        return (
+          <div className="page-container">
+            <div className="page-header">
+              <h2>Question Bank</h2>
+              <button className="back-button" onClick={navigateHome}>
+                ← Back to Home
+              </button>
+            </div>
+            <div className="content-card">
+              <QuestionsView />
+            </div>
           </div>
-        </nav>
-        
-        <main className="main-content">
-          <Routes>
-            <Route path="/" element={<JobProfilesPage />} />
-            <Route path="/questions" element={<QuestionsPage />} />
-            <Route path="/competencies" element={<CompetenciesPage />} />
-            <Route path="/profiles/:profileId" element={<ProfileDetailPage />} />
-          </Routes>
-        </main>
-      </div>
-    </Router>
+        );
+      
+      case 'competencies':
+        return (
+          <div className="page-container">
+            <div className="page-header">
+              <h2>Competencies, Skills & Values</h2>
+              <button className="back-button" onClick={navigateHome}>
+                ← Back to Home
+              </button>
+            </div>
+            <div className="content-card">
+              <CompetenciesView />
+            </div>
+          </div>
+        );
+      
+      case 'profiles':
+        return (
+          <div className="page-container">
+            <div className="page-header">
+              <h2>Job Profiles</h2>
+              <button className="back-button" onClick={navigateHome}>
+                ← Back to Home
+              </button>
+            </div>
+            <div className="content-card">
+              <JobProfilesView />
+            </div>
+          </div>
+        );
+      
+      case 'suggestions':
+        return (
+          <div className="page-container">
+            <div className="page-header">
+              <h2>Start Interview</h2>
+              <button className="back-button" onClick={navigateHome}>
+                ← Back to Home
+              </button>
+            </div>
+            <div className="content-card">
+              <SuggestionsView />
+            </div>
+          </div>
+        );
+      
+      case 'cv-analysis':
+        return <CVAnalysisPage onNavigateHome={navigateHome} />;
+      
+      case 'shortlists':
+        return <ShortlistsPage onNavigateHome={navigateHome} />;
+      
+      case 'settings':
+        return <SettingsPage onNavigateHome={navigateHome} />;
+      
+      default:
+        return <HomePage onNavigate={navigateTo} />;
+    }
+  };
+
+  return (
+    <div className="App">
+      {renderPage()}
+    </div>
   );
 }
 
